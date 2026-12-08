@@ -31,6 +31,7 @@
             <button class="tab-btn" data-tab="alchimie">🧪 Alchimie</button>
             <button class="tab-btn" data-tab="forge">🔨 Forge</button>
             <button class="tab-btn" data-tab="couturier">🧵 Couturier</button>
+            <button class="tab-btn" data-tab="cuisine">🍲 Cuisine</button>
             <button class="tab-btn" data-tab="coffre">📦 Coffre Commun</button>
             <button class="tab-btn" data-tab="membres">📜 Membres</button>
             <button class="tab-btn" data-tab="journal">📖 Journal de Bord</button>
@@ -61,7 +62,7 @@
                             <tr>
                                 <th>Type de Gemme</th>
                                 <th>État</th>
-                                <th>Quantité</th>
+                                <th style="text-align: center;">Quantité</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -77,8 +78,9 @@
                         <thead>
                             <tr>
                                 <th>Nom de la Recette</th>
-                                <th>Composants</th>
-                                <th>Actions</th>
+                                <th>Composants (Stock lié)</th>
+                                <th>Fabrication (Craft)</th>
+                                <th style="text-align:right;">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="recipes-enchantement-body"></tbody>
@@ -107,7 +109,7 @@
                     <table class="skyrim-table">
                         <thead>
                             <tr>
-                                <th>Type de Élément / Matériau</th>
+                                <th>Type d'Élément / Matériau</th>
                                 <th>État / Catégorie</th>
                                 <th style="text-align: center;">Stock Réel</th>
                                 <th>Modifier / Actions</th>
@@ -121,9 +123,10 @@
                     <table class="skyrim-table">
                         <thead>
                             <tr>
-                                <th>Nom du Potion / Élixir</th>
-                                <th>Composants</th>
-                                <th>Actions</th>
+                                <th>Nom de la Potion / Élixir</th>
+                                <th>Composants (Stock lié)</th>
+                                <th>Fabrication (Craft)</th>
+                                <th style="text-align:right;">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="recipes-alchimie-body"></tbody>
@@ -154,7 +157,7 @@
                             <tr>
                                 <th>Matériau</th>
                                 <th>Catégorie</th>
-                                <th>Quantité</th>
+                                <th style="text-align: center;">Quantité</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -167,8 +170,9 @@
                         <thead>
                             <tr>
                                 <th>Équipement / Arme</th>
-                                <th>Matériaux requis</th>
-                                <th>Actions</th>
+                                <th>Matériaux requis (Stock lié)</th>
+                                <th>Fabrication (Craft)</th>
+                                <th style="text-align:right;">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="recipes-forge-body"></tbody>
@@ -199,7 +203,7 @@
                             <tr>
                                 <th>Étoffe / Fil</th>
                                 <th>Catégorie</th>
-                                <th>Quantité</th>
+                                <th style="text-align: center;">Quantité</th>
                                 <th>Actions</th>
                             </tr>
                         </thead>
@@ -212,11 +216,58 @@
                         <thead>
                             <tr>
                                 <th>Vêtement / Tissu</th>
-                                <th>Composants requis</th>
-                                <th>Actions</th>
+                                <th>Composants requis (Stock lié)</th>
+                                <th>Fabrication (Craft)</th>
+                                <th style="text-align:right;">Actions</th>
                             </tr>
                         </thead>
                         <tbody id="recipes-couture-body"></tbody>
+                    </table>
+                </section>
+            </div>
+
+            <!-- ONGLET CUISINE -->
+            <div id="tab-cuisine" class="tab-content">
+                <div class="tab-header">
+                    <div class="header-with-gold">
+                        <div>
+                            <h2>Cuisines & Cellier du Clan</h2>
+                            <p>Gestion des vivres, épices et préparations culinaires</p>
+                        </div>
+                        <div class="gold-counter">🪙 <span id="total-cuisine-gold">0</span> Septims</div>
+                    </div>
+                </div>
+                <div class="inventory-controls" style="margin-bottom:20px; display:flex; gap:10px; flex-wrap:wrap;">
+                    <button class="skyrim-btn role-restricted open-sale-modal-btn hidden" data-role="cuisinier">💰 Enregistrer une Vente</button>
+                    <button id="add-cuisine-btn" class="skyrim-btn role-restricted hidden" data-role="cuisinier">+ Ajouter Ingrédient / Vivre</button>
+                    <button class="skyrim-btn role-restricted open-recipe-modal-btn hidden" data-role="cuisinier" data-category="Cuisine">+ Recette Culinaire</button>
+                </div>
+                <section class="enchantment-section">
+                    <h3>🥩 Vivres, Viandes & Épices</h3>
+                    <table class="skyrim-table">
+                        <thead>
+                            <tr>
+                                <th>Ingrédient / Denrée</th>
+                                <th>Catégorie</th>
+                                <th style="text-align: center;">Quantité</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="cuisine-stock-body"></tbody>
+                    </table>
+                </section>
+                <section class="enchantment-section margin-top-lg">
+                    <h3>📜 Livre de Recettes Culinaires</h3>
+                    <table class="skyrim-table">
+                        <thead>
+                            <tr>
+                                <th>Plat / Boisson</th>
+                                <th>Ingrédients requis (Stock lié)</th>
+                                <th>Préparation (Craft)</th>
+                                <th style="text-align:right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recipes-cuisine-body"></tbody>
                     </table>
                 </section>
             </div>
@@ -266,7 +317,7 @@
             <div id="tab-membres" class="tab-content">
                 <div class="tab-header">
                     <h2>📜 Registre des Artisans & Membres du Clan</h2>
-                    <p>Liste des membres inscrits</p>
+                    <p>Liste des membres inscrits — Vous pouvez modifier le nom RP ou le métier d'un membre</p>
                 </div>
                 <table class="skyrim-table">
                     <tbody id="members-list"></tbody>
@@ -310,9 +361,9 @@
                         <option value="alchimiste">Alchimiste</option>
                         <option value="forgeron">Forgeron</option>
                         <option value="couturier">Couturier</option>
+                        <option value="cuisinier">Cuisinier</option>
                         <option value="guerrier">Guerrier</option>
                         <option value="chasseur">Chasseur</option>
-                        <option value="cuisinier">Cuisinier</option>
                         <option value="bucheron">Bûcheron</option>
                         <option value="mineur">Mineur</option>
                     </select>
@@ -322,9 +373,41 @@
         </div>
     </div>
 
-    <!-- MODALE UNIVERSELLE RECETTE -->
-    <div id="recipe-modal" class="modal hidden">
+    <!-- MODALE MODIFICATION DE MEMBRE -->
+    <div id="edit-member-modal" class="modal hidden">
         <div class="modal-content skyrim-card">
+            <h3>✏️ Modifier un Membre du Clan</h3>
+            <form id="edit-member-form">
+                <input type="hidden" id="edit-member-index" value="">
+                <div class="form-group">
+                    <label>Nom RP en jeu :</label>
+                    <input type="text" id="edit-member-name" required placeholder="Ex: Torbjorn Main-d'Acier">
+                </div>
+                <div class="form-group">
+                    <label>Métier / Rôle Principal :</label>
+                    <select id="edit-member-job" required>
+                        <option value="enchanteur">Enchanteur</option>
+                        <option value="alchimiste">Alchimiste</option>
+                        <option value="forgeron">Forgeron</option>
+                        <option value="couturier">Couturier</option>
+                        <option value="cuisinier">Cuisinier</option>
+                        <option value="guerrier">Guerrier</option>
+                        <option value="chasseur">Chasseur</option>
+                        <option value="bucheron">Bûcheron</option>
+                        <option value="mineur">Mineur</option>
+                    </select>
+                </div>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button type="submit" class="skyrim-btn">Enregistrer</button>
+                    <button type="button" class="skyrim-btn close-modal-btn" data-target="edit-member-modal">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE UNIVERSELLE RECETTE (LIÉE AU STOCK) -->
+    <div id="recipe-modal" class="modal hidden">
+        <div class="modal-content skyrim-card" style="max-width: 540px;">
             <h3 id="recipe-modal-title">📜 Gestion d'une Recette</h3>
             <form id="recipe-form">
                 <input type="hidden" id="recipe-index" value="">
@@ -335,15 +418,17 @@
                         <option value="Alchimie">Alchimie</option>
                         <option value="Forge">Forge</option>
                         <option value="Couture">Couture</option>
+                        <option value="Cuisine">Cuisine</option>
                     </select>
                 </div>
                 <div class="form-group">
                     <label>Nom de la Recette :</label>
-                    <input type="text" id="recipe-name" required placeholder="Ex: Enchantement de Feu / Potion de Soin">
+                    <input type="text" id="recipe-name" required placeholder="Ex: Ragoût de Boeuf / Épée d'Acier">
                 </div>
                 <div class="form-group">
-                    <label>Composants requis :</label>
-                    <input type="text" id="recipe-ingredients" required placeholder="Ex: Gemme commune + Lingot d'Acier">
+                    <label>Composants requis (liés au stock du métier) :</label>
+                    <div id="recipe-components-builder" class="components-builder"></div>
+                    <button type="button" id="add-recipe-component-btn" class="skyrim-btn-small" style="margin-top: 8px;">+ Ajouter un composant</button>
                 </div>
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button type="submit" class="skyrim-btn">Enregistrer</button>
@@ -439,6 +524,27 @@
                 <div style="display:flex; gap:10px; margin-top:15px;">
                     <button type="submit" class="skyrim-btn">Ajouter</button>
                     <button type="button" class="skyrim-btn close-modal-btn" data-target="cloth-modal">Annuler</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODALE INGRÉDIENT CUISINE -->
+    <div id="cuisine-modal" class="modal hidden">
+        <div class="modal-content skyrim-card">
+            <h3>🍲 Ajouter un Ingrédient / Vivre</h3>
+            <form id="cuisine-form">
+                <div class="form-group">
+                    <label>Nom de l'Ingrédient / Denrée :</label>
+                    <input type="text" id="cuisine-name" required placeholder="Ex: Viande de Venaison / Sel">
+                </div>
+                <div class="form-group">
+                    <label>Quantité :</label>
+                    <input type="number" id="cuisine-qty" required value="1" min="1">
+                </div>
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button type="submit" class="skyrim-btn">Ajouter</button>
+                    <button type="button" class="skyrim-btn close-modal-btn" data-target="cuisine-modal">Annuler</button>
                 </div>
             </form>
         </div>
