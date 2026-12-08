@@ -9,8 +9,120 @@ let recipesList = [];
 let ingredientsStock = [];
 let forgeStock = [];
 let clothStock = [];
+let cuisineStock = [];
 let coffreStock = [];
 let currentCoffreFilter = "Toutes";
+
+// --- CORRESPONDANCE MÉTIERS / STOCKS / ONGLETS ---
+const CRAFT_CONFIG = {
+    'Enchantement': {
+        job: 'enchanteur',
+        sheetName: 'Gems',
+        tbodyId: 'gems-unified-body',
+        recipesBodyId: 'recipes-enchantement-body',
+        getStock: () => gemsStock
+    },
+    'Alchimie': {
+        job: 'alchimiste',
+        sheetName: 'Ingredients',
+        tbodyId: 'ingredients-table-body',
+        recipesBodyId: 'recipes-alchimie-body',
+        getStock: () => ingredientsStock
+    },
+    'Forge': {
+        job: 'forgeron',
+        sheetName: 'Forge',
+        tbodyId: 'forge-materials-body',
+        recipesBodyId: 'recipes-forge-body',
+        getStock: () => forgeStock
+    },
+    'Couture': {
+        job: 'couturier',
+        sheetName: 'Couture',
+        tbodyId: 'cloth-stock-body',
+        recipesBodyId: 'recipes-couture-body',
+        getStock: () => clothStock
+    },
+    'Cuisine': {
+        job: 'cuisinier',
+        sheetName: 'Cuisine',
+        tbodyId: 'cuisine-stock-body',
+        recipesBodyId: 'recipes-cuisine-body',
+        getStock: () => cuisineStock
+    }
+};
+
+function normalizeCategoryName(cat) {
+    const c = String(cat || 'Enchantement').trim().toLowerCase();
+    if (c.startsWith('enchant')) return 'Enchantement';
+    if (c.startsWith('alchim')) return 'Alchimie';
+    if (c.startsWith('forg')) return 'Forge';
+    if (c.startsWith('coutur')) return 'Couture';
+    if (c.startsWith('cuisin')) return 'Cuisine';
+    return 'Enchantement';
+}
+
+// --- PARSEUR / FORMATEUR DES COMPOSANTS DE RECETTES ---
+function parseRecipeComponents(ingredientsStr) {
+    if (!ingredientsStr) return [];
+    return String(ingredientsStr)
+        .split(/\s*(?:\+|,|;)\s*/)
+        .map(part => part.trim())
+        .filter(Boolean)
+        .map(part => {
+            // Format attendu : "2x Lingot d'Acier" ou "2 x Lingot d'Acier" ou "2 Lingot d'Acier"
+            const matchPrefix = part.match(/^(\d+)\s*x?\s+(.+)$/i);
+            if (matchPrefix) {
+                return { qty: Math.max(1, parseInt(matchPrefix[1], 10)), name: matchPrefix[2].trim() };
+            }
+            // Format alternatif : "Lingot d'Acier x2"
+            const matchSuffix = part.match(/^(.+?)\s*x\s*(\d+)$/i);
+            if (matchSuffix) {
+                return { qty: Math.max(1, parseInt(matchSuffix[2], 10)), name: matchSuffix[1].trim() };
+            }
+            return { qty: 1, name: part };
+        });
+}
+
+function formatRecipeComponents(components) {
+    return components
+        .filter(c => c.name && c.name.trim() !== '')
+        .map(c => (c.qty > 1 ? c.qty + 'x ' : '1x ') + c.name.trim())
+        .join(' + ');
+}
+
+function getStockDisplayLabel(item) {
+    return item.state ? `${item.name} (${item.state})` : item.name;
+}
+
+function findMatchingStockItems(stockList, compName) {
+    const target = String(compName || '').trim().toLowerCase();
+    if (!target) return [];
+
+    // 1. Correspondance exacte "Nom (État)" ou "Nom"
+    let matches = stockList.filter(item => {
+        const fullLabel = getStockDisplayLabel(item).toLowerCase();
+        const baseName = String(item.name || '').trim().toLowerCase();
+        return fullLabel === target || baseName === target;
+    });
+
+    // 2. Fallback souple si un composant écrit à la main correspond partiellement
+    if (matches.length === 0) {
+        matches = stockList.filter(item => {
+            const fullLabel = getStockDisplayLabel(item).toLowerCase();
+            return fullLabel.includes(target) || target.includes(fullLabel);
+        });
+    }
+
+    // Prioriser les gemmes Pleines si non précisé
+    matches.sort((a, b) => {
+        if (a.state === 'Pleine' && b.state !== 'Pleine') return -1;
+        if (b.state === 'Pleine' && a.state !== 'Pleine') return 1;
+        return 0;
+    });
+
+    return matches;
+}
 
 // --- NAVIGATION PAR ONGLETS ---
 document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -81,6 +193,7 @@ async function loadDataFromGoogleSheets() {
         ingredientsStock = data.ingredients || [];
         forgeStock = data.forge || [];
         clothStock = data.cloth || [];
+        cuisineStock = data.cuisine || [];
         coffreStock = (data.coffre || []).map(item => ({
             name: String(item.name || '').trim(),
             category: String(item.category || 'Divers').trim(),
@@ -88,16 +201,21 @@ async function loadDataFromGoogleSheets() {
         }));
 
         renderMembers();
-        renderGenericStock('gems-unified-body', gemsStock, 'enchanteur', 'Gems');
-        renderGenericStock('ingredients-table-body', ingredientsStock, 'alchimiste', 'Ingredients');
-        renderGenericStock('forge-materials-body', forgeStock, 'forgeron', 'Forge');
-        renderGenericStock('cloth-stock-body', clothStock, 'couturier', 'Couture');
+        renderAllCraftStocks();
         renderCoffreStock();
         renderRecipes();
         renderActivityLog();
     } catch (err) {
         console.error("Erreur de chargement Google Sheets :", err);
     }
+}
+
+function renderAllCraftStocks() {
+    renderGenericStock('gems-unified-body', gemsStock, 'enchanteur', 'Gems');
+    renderGenericStock('ingredients-table-body', ingredientsStock, 'alchimiste', 'Ingredients');
+    renderGenericStock('forge-materials-body', forgeStock, 'forgeron', 'Forge');
+    renderGenericStock('cloth-stock-body', clothStock, 'couturier', 'Couture');
+    renderGenericStock('cuisine-stock-body', cuisineStock, 'cuisinier', 'Cuisine');
 }
 
 // --- INSCRIPTION ---
@@ -120,6 +238,8 @@ document.getElementById('registration-form')?.addEventListener('submit', async (
     membersList.push({ rpName: rpName, job: rpJob, joinedAt: currentUser.joinedAt });
     renderMembers();
     updateUserUI();
+    renderAllCraftStocks();
+    renderRecipes();
 
     const msg = rpName + " a rejoint le clan en tant que " + rpJob + ".";
     appendLocalLog("Inscription", msg);
@@ -158,17 +278,98 @@ function updateUserUI() {
     });
 }
 
+// --- RENDU & MODIFICATION DES MEMBRES ---
 function renderMembers() {
     const tbody = document.getElementById('members-list');
     if (!tbody) return;
     if (membersList.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Aucun membre inscrit.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Aucun membre inscrit.</td></tr>';
         return;
     }
-    tbody.innerHTML = '<thead><tr><th>Nom RP</th><th>Rôle / Métier</th><th>Date d\'inscription</th></tr></thead><tbody>' +
-        membersList.map(m => '<tr><td><strong>' + (m.rpName || '-') + '</strong></td><td><span class="role-badge">' + (m.job || '-') + '</span></td><td>' + (m.joinedAt || '-') + '</td></tr>').join('') +
+
+    const canEdit = !!currentUser;
+
+    tbody.innerHTML =
+        '<thead><tr><th>Nom RP</th><th>Rôle / Métier</th><th>Date d\'inscription</th><th style="text-align:right;">Actions</th></tr></thead><tbody>' +
+        membersList.map((m, idx) => {
+            const actionHtml = canEdit
+                ? `<button type="button" class="skyrim-btn-small edit-member-btn" data-index="${idx}" style="background:#2a2218; color:#ffd700;">✏️ Modifier</button>`
+                : '<span style="color:#8c8275; font-style:italic;">Connectez-vous</span>';
+
+            return '<tr>' +
+                '<td><strong>' + (m.rpName || '-') + '</strong></td>' +
+                '<td><span class="role-badge">' + (m.job || '-') + '</span></td>' +
+                '<td>' + (m.joinedAt || '-') + '</td>' +
+                '<td style="text-align:right;">' + actionHtml + '</td>' +
+            '</tr>';
+        }).join('') +
         '</tbody>';
+
+    tbody.querySelectorAll('.edit-member-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const idx = parseInt(e.currentTarget.dataset.index, 10);
+            const member = membersList[idx];
+            if (!member) return;
+
+            document.getElementById('edit-member-index').value = idx;
+            document.getElementById('edit-member-name').value = member.rpName || '';
+
+            const jobSelect = document.getElementById('edit-member-job');
+            const normalizedJob = String(member.job || 'guerrier').trim().toLowerCase();
+            // Ajouter dynamiquement l'option si le métier enregistré est personnalisé
+            if (!Array.from(jobSelect.options).some(opt => opt.value === normalizedJob)) {
+                const opt = document.createElement('option');
+                opt.value = normalizedJob;
+                opt.textContent = member.job;
+                jobSelect.appendChild(opt);
+            }
+            jobSelect.value = normalizedJob;
+
+            document.getElementById('edit-member-modal')?.classList.remove('hidden');
+        });
+    });
 }
+
+document.getElementById('edit-member-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const idx = parseInt(document.getElementById('edit-member-index').value, 10);
+    const newName = document.getElementById('edit-member-name').value.trim();
+    const newJob = document.getElementById('edit-member-job').value;
+
+    if (!newName || isNaN(idx) || !membersList[idx]) return;
+
+    const oldMember = { ...membersList[idx] };
+    membersList[idx].rpName = newName;
+    membersList[idx].job = newJob;
+
+    // Si l'utilisateur connecté modifie sa propre fiche, mettre à jour sa session et ses droits d'onglets
+    if (currentUser && String(currentUser.rpName).trim().toLowerCase() === String(oldMember.rpName).trim().toLowerCase()) {
+        currentUser.rpName = newName;
+        currentUser.job = newJob;
+        localStorage.setItem('skyrim_current_user', JSON.stringify(currentUser));
+        updateUserUI();
+        renderAllCraftStocks();
+        renderRecipes();
+        renderCoffreStock();
+    }
+
+    document.getElementById('edit-member-modal')?.classList.add('hidden');
+    renderMembers();
+
+    const msg = `Modification membre : "${oldMember.rpName}" (${oldMember.job}) ➔ "${newName}" (${newJob}).`;
+    appendLocalLog("Membres", msg);
+
+    syncWithGoogleSheets({
+        action: "edit_member",
+        index: idx,
+        oldRpName: oldMember.rpName,
+        rpName: newName,
+        job: newJob,
+        author: currentUser ? currentUser.rpName : "Anonyme",
+        category: "Membres",
+        actionText: msg
+    });
+});
 
 function renderActivityLog() {
     const tbody = document.getElementById('activity-log-body');
@@ -235,6 +436,7 @@ function renderGenericStock(elementId, list, requiredRole, categoryName) {
 
             item.qty = newQty;
             renderGenericStock(elementId, listRef, requiredRole, categoryName);
+            renderRecipes();
 
             const msg = "Quantité de " + item.name + " modifiée à " + newQty;
             appendLocalLog(categoryName, msg);
@@ -263,6 +465,7 @@ function renderGenericStock(elementId, list, requiredRole, categoryName) {
             if (confirm('Voulez-vous supprimer "' + item.name + '" du stock ?')) {
                 listRef.splice(index, 1);
                 renderGenericStock(elementId, listRef, requiredRole, categoryName);
+                renderRecipes();
 
                 const msg = "Suppression de " + item.name + " du stock.";
                 appendLocalLog(categoryName, msg);
@@ -285,6 +488,7 @@ function getStockListByName(sheetName) {
     if (sheetName === 'Ingredients') return ingredientsStock;
     if (sheetName === 'Forge') return forgeStock;
     if (sheetName === 'Couture') return clothStock;
+    if (sheetName === 'Cuisine') return cuisineStock;
     return [];
 }
 
@@ -471,29 +675,52 @@ document.getElementById('coffre-form')?.addEventListener('submit', (e) => {
     });
 });
 
-// --- GESTION DES RECETTES PAR ONGLET ---
+// --- GESTION DES RECETTES & CRAFT LIÉ AU STOCK ---
 function renderRecipes() {
-    const categories = [
-        { id: 'recipes-enchantement-body', name: 'Enchantement', job: 'enchanteur' },
-        { id: 'recipes-alchimie-body', name: 'Alchimie', job: 'alchimiste' },
-        { id: 'recipes-forge-body', name: 'Forge', job: 'forgeron' },
-        { id: 'recipes-couture-body', name: 'Couture', job: 'couturier' }
-    ];
-
-    categories.forEach(cat => {
-        const tbody = document.getElementById(cat.id);
+    Object.entries(CRAFT_CONFIG).forEach(([catName, cfg]) => {
+        const tbody = document.getElementById(cfg.recipesBodyId);
         if (!tbody) return;
 
-        const filtered = recipesList.filter(r => (r.type || r.category || 'Enchantement').toLowerCase() === cat.name.toLowerCase());
+        const stockList = cfg.getStock();
+        const filtered = recipesList.filter(r => normalizeCategoryName(r.type || r.category) === catName);
 
         if (filtered.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="3" style="text-align:center;">Aucune recette enregistrée.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Aucune recette enregistrée.</td></tr>';
             return;
         }
 
         tbody.innerHTML = filtered.map((r) => {
             const globalIndex = recipesList.indexOf(r);
-            const isAllowed = currentUser && (currentUser.job === cat.job);
+            const isAllowed = currentUser && (currentUser.job === cfg.job);
+            const parsedComponents = parseRecipeComponents(r.ingredients);
+
+            // Affichage des composants avec état du stock en direct
+            let componentsHtml = parsedComponents.map(comp => {
+                const matches = findMatchingStockItems(stockList, comp.name);
+                const availableQty = matches.reduce((sum, item) => sum + (parseInt(item.qty) || 0), 0);
+                const hasEnough = availableQty >= comp.qty;
+                const badgeClass = hasEnough ? 'stock-ok' : 'stock-low';
+                const statusText = matches.length > 0 ? `(Stock: ${availableQty})` : `(Absent du stock)`;
+
+                return `<span class="ingredient-pill ${badgeClass}">` +
+                    `<strong>${comp.qty}x</strong> ${comp.name} ` +
+                    `<small>${statusText}</small>` +
+                `</span>`;
+            }).join(' ');
+
+            if (!componentsHtml) {
+                componentsHtml = r.ingredients || '-';
+            }
+
+            // Bouton et case quantité de craft
+            let craftControls = '<span style="color: #8c8275; font-style: italic;">Artisan requis</span>';
+            if (isAllowed) {
+                craftControls =
+                    `<div style="display:flex; align-items:center; gap:6px;">` +
+                        `<input type="number" class="table-input craft-qty-input" value="1" min="1" style="width:65px; text-align:center;" title="Quantité à crafter">` +
+                        `<button type="button" class="skyrim-btn-small craft-recipe-btn" data-index="${globalIndex}" data-category="${catName}" style="background:#1b4332; color:#ffd700; border-color:#d4af37;">🔨 Crafter</button>` +
+                    `</div>`;
+            }
 
             let actions = '-';
             if (isAllowed) {
@@ -504,27 +731,124 @@ function renderRecipes() {
 
             return '<tr>' +
                 '<td><strong>' + r.name + '</strong></td>' +
-                '<td>' + r.ingredients + '</td>' +
+                '<td><div class="ingredient-pills-wrap">' + componentsHtml + '</div></td>' +
+                '<td>' + craftControls + '</td>' +
                 '<td style="text-align:right;">' + actions + '</td>' +
             '</tr>';
         }).join('');
     });
 
+    // Événement : Crafter une recette (consomme le stock du métier)
+    document.querySelectorAll('.craft-recipe-btn').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+            const index = parseInt(e.currentTarget.dataset.index, 10);
+            const catName = e.currentTarget.dataset.category;
+            const recipe = recipesList[index];
+            const cfg = CRAFT_CONFIG[catName];
+            if (!recipe || !cfg) return;
+
+            const row = e.currentTarget.closest('tr');
+            const qtyInput = row.querySelector('.craft-qty-input');
+            const craftCount = Math.max(1, parseInt(qtyInput.value, 10) || 1);
+
+            const stockList = cfg.getStock();
+            const components = parseRecipeComponents(recipe.ingredients);
+
+            if (components.length === 0) {
+                alert("Cette recette ne contient aucun composant valide.");
+                return;
+            }
+
+            // 1. Vérifier que toutes les ressources sont disponibles en quantité suffisante
+            const missingDetails = [];
+            const deductionsPlan = [];
+
+            components.forEach(comp => {
+                const requiredTotal = comp.qty * craftCount;
+                const matches = findMatchingStockItems(stockList, comp.name);
+                const totalAvailable = matches.reduce((sum, item) => sum + (parseInt(item.qty) || 0), 0);
+
+                if (totalAvailable < requiredTotal) {
+                    missingDetails.push(`• ${comp.name} : requis ${requiredTotal}, disponible ${totalAvailable}`);
+                } else {
+                    let remainingToDeduct = requiredTotal;
+                    for (const stockItem of matches) {
+                        if (remainingToDeduct <= 0) break;
+                        const currentQty = parseInt(stockItem.qty) || 0;
+                        if (currentQty <= 0) continue;
+                        const take = Math.min(currentQty, remainingToDeduct);
+                        deductionsPlan.push({
+                            item: stockItem,
+                            newQty: currentQty - take
+                        });
+                        remainingToDeduct -= take;
+                    }
+                }
+            });
+
+            if (missingDetails.length > 0) {
+                alert(`Ressources insuffisantes dans le stock (${catName}) pour fabriquer ${craftCount}x "${recipe.name}" :\n\n` + missingDetails.join('\n'));
+                return;
+            }
+
+            // 2. Déduire du stock local & synchroniser chaque ressource modifiée avec Google Sheets
+            const usedSummary = [];
+            deductionsPlan.forEach(plan => {
+                const consumed = (parseInt(plan.item.qty) || 0) - plan.newQty;
+                plan.item.qty = plan.newQty;
+                usedSummary.push(`${consumed}x ${getStockDisplayLabel(plan.item)}`);
+
+                syncWithGoogleSheets({
+                    action: "update_qty",
+                    sheetName: cfg.sheetName,
+                    name: plan.item.name,
+                    state: plan.item.state || "",
+                    qty: plan.newQty,
+                    author: currentUser ? currentUser.rpName : "Anonyme",
+                    category: catName,
+                    actionText: `Consommation craft (${recipe.name}) : -${consumed} ${plan.item.name} (reste ${plan.newQty})`
+                });
+            });
+
+            // 3. Rafraîchir les tableaux et journaliser le craft
+            renderGenericStock(cfg.tbodyId, stockList, cfg.job, cfg.sheetName);
+            renderRecipes();
+
+            const craftMsg = `Fabrication (Craft) de ${craftCount}x "${recipe.name}" — Ressources utilisées : ${usedSummary.join(', ')}.`;
+            appendLocalLog(catName, craftMsg);
+
+            syncWithGoogleSheets({
+                action: "craft_recipe",
+                category: catName,
+                name: recipe.name,
+                qty: craftCount,
+                author: currentUser ? currentUser.rpName : "Anonyme",
+                actionText: craftMsg
+            });
+        });
+    });
+
+    // Événement : Modifier une recette
     document.querySelectorAll('.edit-recipe-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const index = e.currentTarget.dataset.index;
             const recipe = recipesList[index];
             if (!recipe) return;
 
+            const catName = normalizeCategoryName(recipe.type || recipe.category);
             document.getElementById('recipe-index').value = index;
-            document.getElementById('recipe-category').value = recipe.type || recipe.category || 'Enchantement';
+            document.getElementById('recipe-category').value = catName;
             document.getElementById('recipe-name').value = recipe.name;
-            document.getElementById('recipe-ingredients').value = recipe.ingredients;
             document.getElementById('recipe-modal-title').textContent = "📜 Modifier la Recette";
+
+            const parsed = parseRecipeComponents(recipe.ingredients);
+            populateRecipeBuilder(catName, parsed);
+
             document.getElementById('recipe-modal').classList.remove('hidden');
         });
     });
 
+    // Événement : Supprimer une recette
     document.querySelectorAll('.delete-recipe-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const index = e.currentTarget.dataset.index;
@@ -532,7 +856,7 @@ function renderRecipes() {
             if (!recipe) return;
 
             if (confirm('Voulez-vous vraiment supprimer la recette "' + recipe.name + '" ?')) {
-                const catName = recipe.type || recipe.category || "Enchantement";
+                const catName = normalizeCategoryName(recipe.type || recipe.category);
                 recipesList.splice(index, 1);
                 renderRecipes();
 
@@ -551,13 +875,108 @@ function renderRecipes() {
     });
 }
 
+// --- CONSTRUCTEUR DE COMPOSANTS LIÉS AU STOCK DANS LA MODALE RECETTE ---
+function populateRecipeBuilder(categoryName, components = []) {
+    const container = document.getElementById('recipe-components-builder');
+    if (!container) return;
+    container.innerHTML = '';
+
+    const itemsToRender = components.length > 0 ? components : [{ name: '', qty: 1 }];
+    itemsToRender.forEach(comp => addRecipeComponentRow(categoryName, comp.name, comp.qty));
+}
+
+function addRecipeComponentRow(categoryName, selectedName = '', qty = 1) {
+    const container = document.getElementById('recipe-components-builder');
+    if (!container) return;
+
+    const cfg = CRAFT_CONFIG[normalizeCategoryName(categoryName)];
+    const stockList = cfg ? cfg.getStock() : [];
+
+    const row = document.createElement('div');
+    row.className = 'recipe-comp-row';
+
+    const select = document.createElement('select');
+    select.className = 'recipe-comp-select';
+    select.required = true;
+
+    const defaultOpt = document.createElement('option');
+    defaultOpt.value = '';
+    defaultOpt.textContent = stockList.length > 0
+        ? '-- Choisir une ressource du stock --'
+        : '-- Aucun objet dans le stock du métier --';
+    select.appendChild(defaultOpt);
+
+    let matchedOption = false;
+    stockList.forEach(item => {
+        const label = getStockDisplayLabel(item);
+        const opt = document.createElement('option');
+        opt.value = label;
+        opt.textContent = `${label} (Dispo: ${item.qty})`;
+
+        if (selectedName && (
+            label.toLowerCase() === selectedName.trim().toLowerCase() ||
+            String(item.name).trim().toLowerCase() === selectedName.trim().toLowerCase()
+        ) && !matchedOption) {
+            opt.selected = true;
+            matchedOption = true;
+        }
+        select.appendChild(opt);
+    });
+
+    // Conserver une ancienne ressource personnalisée si absente du stock actuel
+    if (selectedName && !matchedOption) {
+        const customOpt = document.createElement('option');
+        customOpt.value = selectedName;
+        customOpt.textContent = `${selectedName} (Hors stock actuel)`;
+        customOpt.selected = true;
+        select.appendChild(customOpt);
+    }
+
+    const qtyInput = document.createElement('input');
+    qtyInput.type = 'number';
+    qtyInput.className = 'recipe-comp-qty';
+    qtyInput.min = '1';
+    qtyInput.value = Math.max(1, parseInt(qty, 10) || 1);
+    qtyInput.required = true;
+    qtyInput.title = 'Quantité requise par craft';
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'skyrim-btn-small';
+    removeBtn.textContent = '✕';
+    removeBtn.style.background = '#8b0000';
+    removeBtn.style.color = '#fff';
+    removeBtn.style.padding = '6px 10px';
+    removeBtn.title = 'Retirer ce composant';
+    removeBtn.addEventListener('click', () => {
+        if (container.children.length > 1) {
+            row.remove();
+        }
+    });
+
+    row.appendChild(select);
+    row.appendChild(qtyInput);
+    row.appendChild(removeBtn);
+    container.appendChild(row);
+}
+
+document.getElementById('add-recipe-component-btn')?.addEventListener('click', () => {
+    const cat = document.getElementById('recipe-category').value;
+    addRecipeComponentRow(cat, '', 1);
+});
+
+document.getElementById('recipe-category')?.addEventListener('change', (e) => {
+    populateRecipeBuilder(e.target.value, []);
+});
+
 document.querySelectorAll('.open-recipe-modal-btn').forEach(btn => {
     btn.addEventListener('click', (e) => {
-        const cat = e.currentTarget.getAttribute('data-category') || 'Enchantement';
+        const cat = normalizeCategoryName(e.currentTarget.getAttribute('data-category') || 'Enchantement');
         document.getElementById('recipe-index').value = "";
         document.getElementById('recipe-form').reset();
         document.getElementById('recipe-category').value = cat;
         document.getElementById('recipe-modal-title').textContent = "📜 Ajouter une Recette";
+        populateRecipeBuilder(cat, []);
         document.getElementById('recipe-modal').classList.remove('hidden');
     });
 });
@@ -565,9 +984,25 @@ document.querySelectorAll('.open-recipe-modal-btn').forEach(btn => {
 document.getElementById('recipe-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
     const index = document.getElementById('recipe-index').value;
-    const category = document.getElementById('recipe-category').value;
+    const category = normalizeCategoryName(document.getElementById('recipe-category').value);
     const name = document.getElementById('recipe-name').value.trim();
-    const ingredients = document.getElementById('recipe-ingredients').value.trim();
+
+    const compRows = document.querySelectorAll('#recipe-components-builder .recipe-comp-row');
+    const components = [];
+    compRows.forEach(row => {
+        const compName = row.querySelector('.recipe-comp-select')?.value.trim();
+        const compQty = Math.max(1, parseInt(row.querySelector('.recipe-comp-qty')?.value, 10) || 1);
+        if (compName) {
+            components.push({ name: compName, qty: compQty });
+        }
+    });
+
+    if (!name || components.length === 0) {
+        alert("Veuillez renseigner un nom et au moins un composant issu du stock.");
+        return;
+    }
+
+    const ingredients = formatRecipeComponents(components);
 
     document.getElementById('recipe-modal')?.classList.add('hidden');
     document.getElementById('recipe-form').reset();
@@ -580,7 +1015,7 @@ document.getElementById('recipe-form')?.addEventListener('submit', (e) => {
     }
     renderRecipes();
 
-    const msg = (isEditing ? "Modification" : "Création") + ' de la recette : "' + name + '"';
+    const msg = (isEditing ? "Modification" : "Création") + ' de la recette : "' + name + '" (' + ingredients + ')';
     appendLocalLog(category, msg);
 
     syncWithGoogleSheets({
@@ -598,17 +1033,18 @@ document.getElementById('recipe-form')?.addEventListener('submit', (e) => {
 document.getElementById('add-gem-btn')?.addEventListener('click', () => document.getElementById('gem-modal')?.classList.remove('hidden'));
 document.getElementById('gem-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = document.getElementById('gem-name')?.value;
+    const name = document.getElementById('gem-name')?.value.trim();
     const state = document.getElementById('gem-state')?.value;
     const qty = parseInt(document.getElementById('gem-qty')?.value) || 1;
 
     document.getElementById('gem-modal')?.classList.add('hidden');
     document.getElementById('gem-form')?.reset();
 
-    const existing = gemsStock.find(g => g.name === name && g.state === state);
+    const existing = gemsStock.find(g => g.name.toLowerCase() === name.toLowerCase() && g.state === state);
     if (existing) existing.qty = (parseInt(existing.qty) || 0) + qty;
     else gemsStock.push({ name: name, state: state, qty: qty });
     renderGenericStock('gems-unified-body', gemsStock, 'enchanteur', 'Gems');
+    renderRecipes();
 
     const msg = "Ajout gemme : " + qty + "x " + name + " (" + state + ")";
     appendLocalLog("Enchantement", msg);
@@ -627,16 +1063,17 @@ document.getElementById('gem-form')?.addEventListener('submit', (e) => {
 document.getElementById('add-ingredient-btn')?.addEventListener('click', () => document.getElementById('ingredient-modal')?.classList.remove('hidden'));
 document.getElementById('ingredient-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = document.getElementById('ing-name').value;
+    const name = document.getElementById('ing-name').value.trim();
     const qty = parseInt(document.getElementById('ing-qty').value) || 1;
 
     document.getElementById('ingredient-modal')?.classList.add('hidden');
     document.getElementById('ingredient-form').reset();
 
-    const existing = ingredientsStock.find(i => i.name === name);
+    const existing = ingredientsStock.find(i => i.name.toLowerCase() === name.toLowerCase());
     if (existing) existing.qty = (parseInt(existing.qty) || 0) + qty;
     else ingredientsStock.push({ name: name, qty: qty });
     renderGenericStock('ingredients-table-body', ingredientsStock, 'alchimiste', 'Ingredients');
+    renderRecipes();
 
     const msg = "Ajout ingrédient : " + qty + "x " + name;
     appendLocalLog("Alchimie", msg);
@@ -655,16 +1092,17 @@ document.getElementById('ingredient-form')?.addEventListener('submit', (e) => {
 document.getElementById('add-forge-mat-btn')?.addEventListener('click', () => document.getElementById('forge-mat-modal')?.classList.remove('hidden'));
 document.getElementById('forge-mat-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = document.getElementById('fmat-name').value;
+    const name = document.getElementById('fmat-name').value.trim();
     const qty = parseInt(document.getElementById('fmat-qty').value) || 1;
 
     document.getElementById('forge-mat-modal')?.classList.add('hidden');
     document.getElementById('forge-mat-form').reset();
 
-    const existing = forgeStock.find(f => f.name === name);
+    const existing = forgeStock.find(f => f.name.toLowerCase() === name.toLowerCase());
     if (existing) existing.qty = (parseInt(existing.qty) || 0) + qty;
     else forgeStock.push({ name: name, qty: qty });
     renderGenericStock('forge-materials-body', forgeStock, 'forgeron', 'Forge');
+    renderRecipes();
 
     const msg = "Ajout matériau forge : " + qty + "x " + name;
     appendLocalLog("Forge", msg);
@@ -683,16 +1121,17 @@ document.getElementById('forge-mat-form')?.addEventListener('submit', (e) => {
 document.getElementById('add-cloth-btn')?.addEventListener('click', () => document.getElementById('cloth-modal')?.classList.remove('hidden'));
 document.getElementById('cloth-form')?.addEventListener('submit', (e) => {
     e.preventDefault();
-    const name = document.getElementById('cloth-name').value;
+    const name = document.getElementById('cloth-name').value.trim();
     const qty = parseInt(document.getElementById('cloth-qty').value) || 1;
 
     document.getElementById('cloth-modal')?.classList.add('hidden');
     document.getElementById('cloth-form').reset();
 
-    const existing = clothStock.find(c => c.name === name);
+    const existing = clothStock.find(c => c.name.toLowerCase() === name.toLowerCase());
     if (existing) existing.qty = (parseInt(existing.qty) || 0) + qty;
     else clothStock.push({ name: name, qty: qty });
     renderGenericStock('cloth-stock-body', clothStock, 'couturier', 'Couture');
+    renderRecipes();
 
     const msg = "Ajout étoffe : " + qty + "x " + name;
     appendLocalLog("Couture", msg);
@@ -704,6 +1143,35 @@ document.getElementById('cloth-form')?.addEventListener('submit', (e) => {
         qty: qty,
         author: currentUser ? currentUser.rpName : "Anonyme",
         category: "Couture",
+        actionText: msg
+    });
+});
+
+document.getElementById('add-cuisine-btn')?.addEventListener('click', () => document.getElementById('cuisine-modal')?.classList.remove('hidden'));
+document.getElementById('cuisine-form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = document.getElementById('cuisine-name').value.trim();
+    const qty = parseInt(document.getElementById('cuisine-qty').value) || 1;
+
+    document.getElementById('cuisine-modal')?.classList.add('hidden');
+    document.getElementById('cuisine-form').reset();
+
+    const existing = cuisineStock.find(c => c.name.toLowerCase() === name.toLowerCase());
+    if (existing) existing.qty = (parseInt(existing.qty) || 0) + qty;
+    else cuisineStock.push({ name: name, qty: qty });
+    renderGenericStock('cuisine-stock-body', cuisineStock, 'cuisinier', 'Cuisine');
+    renderRecipes();
+
+    const msg = "Ajout denrée cuisine : " + qty + "x " + name;
+    appendLocalLog("Cuisine", msg);
+
+    syncWithGoogleSheets({
+        action: "add_item",
+        sheetName: "Cuisine",
+        name: name,
+        qty: qty,
+        author: currentUser ? currentUser.rpName : "Anonyme",
+        category: "Cuisine",
         actionText: msg
     });
 });
