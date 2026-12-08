@@ -70,12 +70,10 @@ function parseRecipeComponents(ingredientsStr) {
         .map(part => part.trim())
         .filter(Boolean)
         .map(part => {
-            // Format attendu : "2x Lingot d'Acier" ou "2 x Lingot d'Acier" ou "2 Lingot d'Acier"
             const matchPrefix = part.match(/^(\d+)\s*x?\s+(.+)$/i);
             if (matchPrefix) {
                 return { qty: Math.max(1, parseInt(matchPrefix[1], 10)), name: matchPrefix[2].trim() };
             }
-            // Format alternatif : "Lingot d'Acier x2"
             const matchSuffix = part.match(/^(.+?)\s*x\s*(\d+)$/i);
             if (matchSuffix) {
                 return { qty: Math.max(1, parseInt(matchSuffix[2], 10)), name: matchSuffix[1].trim() };
@@ -106,15 +104,25 @@ function findMatchingStockItems(stockList, compName) {
         return fullLabel === target || baseName === target;
     });
 
-    // 2. Fallback souple si un composant écrit à la main correspond partiellement
+    // 2. Correspondance partielle si la recette contient un préfixe/suffixe
     if (matches.length === 0) {
         matches = stockList.filter(item => {
             const fullLabel = getStockDisplayLabel(item).toLowerCase();
-            return fullLabel.includes(target) || target.includes(fullLabel);
+            const baseName = String(item.name || '').trim().toLowerCase();
+            return fullLabel.includes(target) || target.includes(baseName);
         });
     }
 
-    // Prioriser les gemmes Pleines si non précisé
+    // 3. Fallback sur le premier mot significatif (ex: "gemme")
+    if (matches.length === 0) {
+        const firstWord = target.split(/\s+/)[0];
+        if (firstWord && firstWord.length >= 3) {
+            matches = stockList.filter(item =>
+                String(item.name || '').trim().toLowerCase().startsWith(firstWord)
+            );
+        }
+    }
+
     matches.sort((a, b) => {
         if (a.state === 'Pleine' && b.state !== 'Pleine') return -1;
         if (b.state === 'Pleine' && a.state !== 'Pleine') return 1;
@@ -316,7 +324,6 @@ function renderMembers() {
 
             const jobSelect = document.getElementById('edit-member-job');
             const normalizedJob = String(member.job || 'guerrier').trim().toLowerCase();
-            // Ajouter dynamiquement l'option si le métier enregistré est personnalisé
             if (!Array.from(jobSelect.options).some(opt => opt.value === normalizedJob)) {
                 const opt = document.createElement('option');
                 opt.value = normalizedJob;
@@ -342,7 +349,6 @@ document.getElementById('edit-member-form')?.addEventListener('submit', (e) => {
     membersList[idx].rpName = newName;
     membersList[idx].job = newJob;
 
-    // Si l'utilisateur connecté modifie sa propre fiche, mettre à jour sa session et ses droits d'onglets
     if (currentUser && String(currentUser.rpName).trim().toLowerCase() === String(oldMember.rpName).trim().toLowerCase()) {
         currentUser.rpName = newName;
         currentUser.job = newJob;
@@ -694,7 +700,6 @@ function renderRecipes() {
             const isAllowed = currentUser && (currentUser.job === cfg.job);
             const parsedComponents = parseRecipeComponents(r.ingredients);
 
-            // Affichage des composants avec état du stock en direct
             let componentsHtml = parsedComponents.map(comp => {
                 const matches = findMatchingStockItems(stockList, comp.name);
                 const availableQty = matches.reduce((sum, item) => sum + (parseInt(item.qty) || 0), 0);
@@ -712,7 +717,6 @@ function renderRecipes() {
                 componentsHtml = r.ingredients || '-';
             }
 
-            // Bouton et case quantité de craft
             let craftControls = '<span style="color: #8c8275; font-style: italic;">Artisan requis</span>';
             if (isAllowed) {
                 craftControls =
@@ -738,7 +742,6 @@ function renderRecipes() {
         }).join('');
     });
 
-    // Événement : Crafter une recette (consomme le stock du métier)
     document.querySelectorAll('.craft-recipe-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const index = parseInt(e.currentTarget.dataset.index, 10);
@@ -759,7 +762,6 @@ function renderRecipes() {
                 return;
             }
 
-            // 1. Vérifier que toutes les ressources sont disponibles en quantité suffisante
             const missingDetails = [];
             const deductionsPlan = [];
 
@@ -791,7 +793,6 @@ function renderRecipes() {
                 return;
             }
 
-            // 2. Déduire du stock local & synchroniser chaque ressource modifiée avec Google Sheets
             const usedSummary = [];
             deductionsPlan.forEach(plan => {
                 const consumed = (parseInt(plan.item.qty) || 0) - plan.newQty;
@@ -810,7 +811,6 @@ function renderRecipes() {
                 });
             });
 
-            // 3. Rafraîchir les tableaux et journaliser le craft
             renderGenericStock(cfg.tbodyId, stockList, cfg.job, cfg.sheetName);
             renderRecipes();
 
@@ -828,7 +828,6 @@ function renderRecipes() {
         });
     });
 
-    // Événement : Modifier une recette
     document.querySelectorAll('.edit-recipe-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const index = e.currentTarget.dataset.index;
@@ -848,7 +847,6 @@ function renderRecipes() {
         });
     });
 
-    // Événement : Supprimer une recette
     document.querySelectorAll('.delete-recipe-btn').forEach(btn => {
         btn.addEventListener('click', (e) => {
             const index = e.currentTarget.dataset.index;
@@ -923,7 +921,6 @@ function addRecipeComponentRow(categoryName, selectedName = '', qty = 1) {
         select.appendChild(opt);
     });
 
-    // Conserver une ancienne ressource personnalisée si absente du stock actuel
     if (selectedName && !matchedOption) {
         const customOpt = document.createElement('option');
         customOpt.value = selectedName;
