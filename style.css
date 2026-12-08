@@ -1,4 +1,316 @@
-/* CONSTRUCTEUR DE RECETTES & INDICATEURS DE STOCK */
+/* --- BASE & THÈME SKYRIM RP --- */
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Cinzel', Georgia, serif;
+    background-color: #0d1015;
+    background-image:
+        radial-gradient(circle at 50% 0%, rgba(212, 175, 55, 0.12), transparent 55%),
+        repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 2px, transparent 2px, transparent 10px);
+    color: #e6dec8;
+    min-height: 100vh;
+    line-height: 1.5;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* --- EN-TÊTE --- */
+.skyrim-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+    padding: 22px 32px;
+    background: linear-gradient(180deg, #1b1712 0%, #110f0c 100%);
+    border-bottom: 2px solid #8a6d2b;
+    box-shadow: 0 6px 24px rgba(0, 0, 0, 0.75);
+}
+
+.clan-tag {
+    display: inline-block;
+    font-size: 0.75rem;
+    letter-spacing: 2px;
+    color: #ffd700;
+    background: rgba(212, 175, 55, 0.12);
+    border: 1px solid rgba(212, 175, 55, 0.4);
+    padding: 3px 10px;
+    border-radius: 3px;
+    margin-bottom: 6px;
+}
+
+.skyrim-header h1 {
+    font-size: 2rem;
+    color: #ffd700;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+}
+
+.subtitle {
+    font-family: 'Metamorphous', serif;
+    color: #b5a892;
+    font-size: 0.95rem;
+}
+
+.auth-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.user-profile {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #1a1611;
+    border: 1px solid #6b5628;
+    padding: 8px 14px;
+    border-radius: 4px;
+    color: #ffd700;
+}
+
+/* --- CONTENEUR & ONGLETS --- */
+.skyrim-container {
+    max-width: 1280px;
+    margin: 28px auto;
+    padding: 0 20px 40px;
+}
+
+.skyrim-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    border-bottom: 2px solid #4a3c24;
+    padding-bottom: 10px;
+    margin-bottom: 24px;
+}
+
+.tab-btn {
+    font-family: 'Cinzel', serif;
+    font-size: 0.9rem;
+    font-weight: 700;
+    background: #161411;
+    color: #b8aa90;
+    border: 1px solid #3c3222;
+    padding: 10px 16px;
+    border-radius: 4px 4px 0 0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tab-btn:hover {
+    color: #ffd700;
+    border-color: #8a6d2b;
+    background: #201c16;
+}
+
+.tab-btn.active {
+    color: #ffd700;
+    background: linear-gradient(180deg, #2b2318 0%, #191510 100%);
+    border-color: #d4af37;
+    box-shadow: 0 -2px 10px rgba(212, 175, 55, 0.2);
+}
+
+.tab-content {
+    display: none;
+}
+
+.tab-content.active {
+    display: block;
+}
+
+/* --- EN-TÊTES D'ONGLETS & COMPTEUR D'OR --- */
+.tab-header {
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #332a1d;
+}
+
+.tab-header h2 {
+    color: #ffd700;
+    font-size: 1.5rem;
+}
+
+.tab-header p {
+    color: #a39782;
+    font-size: 0.92rem;
+}
+
+.header-with-gold {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.gold-counter {
+    background: #1c1710;
+    border: 1px solid #d4af37;
+    color: #ffd700;
+    padding: 8px 16px;
+    border-radius: 4px;
+    font-weight: 700;
+}
+
+/* --- BOUTONS & CHAMPS --- */
+.skyrim-btn,
+.skyrim-btn-small {
+    font-family: 'Cinzel', serif;
+    font-weight: 700;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s ease;
+}
+
+.skyrim-btn {
+    background: linear-gradient(180deg, #2e2518 0%, #1b150e 100%);
+    color: #ffd700;
+    border: 1px solid #b89438;
+    padding: 9px 16px;
+    font-size: 0.9rem;
+}
+
+.skyrim-btn:hover {
+    background: linear-gradient(180deg, #3e3220 0%, #241c13 100%);
+    box-shadow: 0 0 12px rgba(255, 215, 0, 0.25);
+}
+
+.gold-btn {
+    background: linear-gradient(180deg, #b88b28 0%, #7a5812 100%);
+    color: #fff8dc;
+    border: 1px solid #ffd700;
+}
+
+.skyrim-btn-small {
+    background: #1a1611;
+    color: #d4af37;
+    border: 1px solid #5c4b28;
+    padding: 5px 10px;
+    font-size: 0.8rem;
+}
+
+.skyrim-btn-small:hover {
+    border-color: #ffd700;
+    color: #ffd700;
+}
+
+input,
+select,
+.table-input {
+    font-family: inherit;
+    background: #0f1217;
+    color: #f0e8d5;
+    border: 1px solid #4d3f28;
+    border-radius: 4px;
+    padding: 7px 10px;
+}
+
+input:focus,
+select:focus {
+    outline: none;
+    border-color: #ffd700;
+}
+
+/* --- SECTIONS & TABLEAUX --- */
+.enchantment-section {
+    background: rgba(18, 21, 28, 0.92);
+    border: 1px solid #3a3021;
+    border-radius: 6px;
+    padding: 18px 20px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+}
+
+.enchantment-section h3 {
+    color: #e6c35c;
+    margin-bottom: 14px;
+    font-size: 1.15rem;
+}
+
+.margin-top-lg {
+    margin-top: 24px;
+}
+
+.skyrim-table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+.skyrim-table th,
+.skyrim-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid #29231a;
+    text-align: left;
+    vertical-align: middle;
+}
+
+.skyrim-table th {
+    color: #d4af37;
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    background: rgba(255, 215, 0, 0.04);
+}
+
+.skyrim-table tr:hover td {
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.role-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-size: 0.8rem;
+    background: #1d1913;
+    border: 1px solid #574629;
+    color: #d4af37;
+}
+
+/* --- MODALES --- */
+.modal {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.78);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 16px;
+    z-index: 1000;
+}
+
+.skyrim-card {
+    width: 100%;
+    max-width: 440px;
+    background: linear-gradient(180deg, #1b1712 0%, #111318 100%);
+    border: 2px solid #9c7a32;
+    border-radius: 6px;
+    padding: 24px;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.9);
+}
+
+.skyrim-card h3 {
+    color: #ffd700;
+    margin-bottom: 16px;
+}
+
+.form-group {
+    margin-bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.form-group label {
+    font-size: 0.88rem;
+    color: #d8ccb8;
+}
+
+/* --- CONSTRUCTEUR DE RECETTES & INDICATEURS DE STOCK --- */
 .components-builder {
     display: flex;
     flex-direction: column;
