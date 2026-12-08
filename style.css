@@ -1,269 +1,59 @@
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-}
-
-body {
-    background: #0a0c0e url('https://www.transparenttextures.com/patterns/dark-leather.png');
-    color: #c7bc9b;
-    font-family: 'Cinzel', serif;
-    min-height: 100vh;
+/* CONSTRUCTEUR DE RECETTES & INDICATEURS DE STOCK */
+.components-builder {
     display: flex;
     flex-direction: column;
-    align-items: center;
-    padding: 20px 10px;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+    padding-right: 4px;
 }
 
-/* CONTENEUR PRINCIPAL CENTRÉ */
-.skyrim-container, .skyrim-header, .skyrim-footer {
-    width: 100%;
-    max-width: 1100px;
-    margin: 0 auto;
-}
-
-/* EN-TÊTE (HEADER) */
-.skyrim-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    border-bottom: 2px solid #5a4a32;
-    padding-bottom: 15px;
-    margin-bottom: 25px;
-    background: rgba(18, 22, 28, 0.6);
-    padding: 15px 20px;
-    border-radius: 6px;
-}
-
-.clan-tag {
-    color: #d4af37;
-    font-size: 0.85rem;
-    letter-spacing: 2px;
-}
-
-.logo h1 {
-    font-family: 'Metamorphous', cursive;
-    color: #f1e4c3;
-    font-size: 2.2rem;
-    text-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
-}
-
-.subtitle {
-    color: #8c8275;
-    font-size: 0.9rem;
-    font-style: italic;
-}
-
-/* AUTHENTIFICATION & PROFILE */
-.auth-box {
-    display: flex;
-    align-items: center;
-}
-
-.user-profile {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: rgba(26, 21, 10, 0.8);
-    border: 1px solid #d4af37;
-    padding: 6px 14px;
-    border-radius: 4px;
-    color: #ffd700;
-}
-
-.avatar {
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    border: 1px solid #d4af37;
-    object-fit: cover;
-}
-
-/* BOUTONS SKYRIM */
-.skyrim-btn, .skyrim-btn-small {
-    background: #1c222a;
-    color: #d4af37;
-    border: 1px solid #5a4a32;
-    padding: 10px 18px;
-    font-family: 'Cinzel', serif;
-    cursor: pointer;
-    transition: all 0.2s ease;
-    border-radius: 3px;
-}
-
-.skyrim-btn:hover, .skyrim-btn-small:hover {
-    background: #3d3323;
-    color: #fff;
-    border-color: #d4af37;
-    box-shadow: 0 0 8px rgba(212, 175, 55, 0.4);
-}
-
-/* ONGLETS DE NAVIGATION */
-.skyrim-tabs {
+.recipe-comp-row {
     display: flex;
     gap: 8px;
-    margin-bottom: 25px;
+    align-items: center;
+}
+
+.recipe-comp-select {
+    flex: 1;
+}
+
+.recipe-comp-qty {
+    width: 75px !important;
+    text-align: center;
+}
+
+.ingredient-pills-wrap {
+    display: flex;
     flex-wrap: wrap;
-    justify-content: center;
+    gap: 6px;
 }
 
-.tab-btn {
-    background: rgba(15, 18, 22, 0.9);
-    color: #8c8275;
-    border: 1px solid #3d3323;
-    padding: 12px 20px;
-    font-family: 'Cinzel', serif;
-    font-size: 1rem;
-    cursor: pointer;
-    transition: all 0.2s;
-    border-radius: 4px;
-}
-
-.tab-btn:hover {
-    color: #d4af37;
-    border-color: #8c8275;
-}
-
-.tab-btn.active {
-    color: #ffd700;
-    border-color: #d4af37;
-    background: rgba(40, 32, 20, 0.95);
-    box-shadow: inset 0 0 10px rgba(212, 175, 55, 0.2);
-}
-
-/* CONTENU DE L'ONGLET */
-.tab-contents {
-    background: rgba(18, 22, 28, 0.85);
-    border: 1px solid #3d3323;
-    padding: 25px;
-    border-radius: 6px;
-    min-height: 400px;
-}
-
-.tab-content {
-    display: none;
-}
-
-.tab-content.active {
-    display: block;
-}
-
-.header-with-gold {
-    display: flex;
-    justify-content: space-between;
+.ingredient-pill {
+    display: inline-flex;
     align-items: center;
-    border-bottom: 1px solid #3d3323;
-    padding-bottom: 15px;
-    margin-bottom: 20px;
-}
-
-.gold-counter {
-    background: #1a150a;
-    border: 1px solid #d4af37;
-    color: #ffd700;
-    padding: 8px 16px;
-    font-weight: bold;
-    border-radius: 4px;
-    font-size: 1.05rem;
-}
-
-/* TABLEAUX SKYRIM */
-.skyrim-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 15px;
-}
-
-.skyrim-table th {
-    background: #12161c;
-    color: #d4af37;
-    padding: 12px;
-    border-bottom: 2px solid #5a4a32;
-    text-align: left;
-}
-
-.skyrim-table td {
-    padding: 12px;
-    border-bottom: 1px solid #2a2218;
-    vertical-align: middle;
-}
-
-.table-input {
-    background: #101419;
-    border: 1px solid #4a3d28;
-    color: #fff;
-    padding: 6px;
-    width: 65px;
-    text-align: center;
-    border-radius: 3px;
-    font-family: 'Cinzel', serif;
-}
-
-.role-badge {
-    padding: 4px 10px;
+    gap: 5px;
+    padding: 3px 8px;
     border-radius: 3px;
     font-size: 0.85rem;
-    border: 1px solid #5a4a32;
     background: #12161c;
-    color: #d4af37;
-}
-
-/* MODALES */
-.modal {
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background: rgba(0, 0, 0, 0.85);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    z-index: 100;
-}
-
-.modal-content {
-    background: #12161c;
-    border: 1px solid #d4af37;
-    padding: 25px;
-    width: 90%;
-    max-width: 450px;
-    border-radius: 6px;
-}
-
-.form-group {
-    margin-bottom: 15px;
-}
-
-.form-group label {
-    display: block;
-    color: #d4af37;
-    margin-bottom: 5px;
-}
-
-.form-group input, .form-group select {
-    width: 100%;
-    background: #0a0c0e;
     border: 1px solid #4a3d28;
-    color: #e0d8c3;
-    padding: 10px;
-    border-radius: 3px;
 }
 
-/* UTILITAIRES */
-.hidden {
-    display: none !important;
+.ingredient-pill.stock-ok {
+    border-color: #2d6a4f;
+    color: #d8f3dc;
 }
 
-.margin-top-lg {
-    margin-top: 30px;
+.ingredient-pill.stock-ok small {
+    color: #74c69d;
 }
 
-/* PIED DE PAGE */
-.skyrim-footer {
-    margin-top: auto;
-    padding-top: 25px;
-    text-align: center;
-    font-size: 0.85rem;
-    color: #8c8275;
+.ingredient-pill.stock-low {
+    border-color: #8b0000;
+    color: #ffccd5;
+}
+
+.ingredient-pill.stock-low small {
+    color: #ff758f;
 }
